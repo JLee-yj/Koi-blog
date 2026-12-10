@@ -1,5 +1,5 @@
 ---
-title: "搜索"
+title: "搜索 | Search"
 type: "page"
 layout: "search"
 slug: "search"
@@ -11,5 +11,5 @@ menu:
   main:
     weight: -60
     params:
-      icon: search
+      icon: search 
 ---

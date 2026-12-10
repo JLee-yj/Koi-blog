@@ -1,5 +1,5 @@
 ---
-title: "归档"
+title: "归档 | Archives"
 type: "page"
 layout: "archives"
 slug: "archives"

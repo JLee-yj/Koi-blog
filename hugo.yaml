@@ -1,7 +1,7 @@
 baseURL: "https://jlee-yj.github.io/Koi-blog/"
 locale: "zh-cn"
 defaultContentLanguage: "zh"
-title: "我的技术博客"
+title: "Koi的个人博客"
 theme: ["hugo-theme-stack"]
 
 hasCJKLanguage: true
@@ -31,7 +31,7 @@ params:
 
   sidebar:
     emoji: "✏️"
-    subtitle: "记录后端开发、系统设计与日常踩坑排错经验"
+    subtitle: "欢迎来到我的网站，此博客主要分享个人生活和学习笔记"
     avatar: "img/avatar.png"
 
   article:

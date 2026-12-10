@@ -1,7 +1,7 @@
 ---
 menu:
   main:
-    name: "首页"
+    name: "首页 | Home"
     weight: -100
     params:
       icon: home
