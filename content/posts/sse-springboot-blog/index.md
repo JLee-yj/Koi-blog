@@ -1,5 +1,5 @@
 ---
-title: "告别轮询！一文搞懂 SSE 及其在 Spring Boot 中的最佳实践"
+title: "告别轮询！一文搞懂 SSE 及其在 Spring Boot 中的实践"
 date: 2026-12-10T20:33:17+08:00
 draft: false
 categories: ["后端开发"]
@@ -75,96 +75,13 @@ data: {"content": "我是 SSE！"}
 
 ---
 
-## 三、Spring Boot 整合 SSE 实战
+## 三、Spring Boot 整合 SSE 
 
 在 Spring Boot 中使用 SSE 非常简单，`spring-boot-starter-web` 已经内置了 `SseEmitter` 类，**无需引入任何额外依赖**。
 
-### 4.1 零依赖快速上手（Quick Start）
-
-#### 1）后端控制器
-创建一个接口，返回 `SseEmitter`，并在异步线程中模拟分批推送数据（打字机效果）：
-
-```java
-import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
-
-import java.io.IOException;
-import java.util.concurrent.CompletableFuture;
-
-@RestController
-@RequestMapping("/sse")
-public class SseQuickStartController {
-
-    @GetMapping(value = "/connect", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter connect() {
-        // 设置超时时间为 60 秒（0L 表示永不超时，生产环境不建议无限制）
-        SseEmitter emitter = new SseEmitter(60_000L);
-
-        CompletableFuture.runAsync(() -> {
-            try {
-                String[] chunks = {"Spring Boot ", "整合 ", "SSE ", "就是这么简单！"};
-                for (int i = 0; i < chunks.length; i++) {
-                    emitter.send(SseEmitter.event()
-                            .id(String.valueOf(i + 1))
-                            .name("message")
-                            .data(chunks[i]));
-                    Thread.sleep(500);
-                }
-                // 推送完毕，主动结束连接
-                emitter.complete();
-            } catch (IOException | InterruptedException e) {
-                emitter.completeWithError(e);
-            }
-        });
-
-        return emitter;
-    }
-}
-```
-
-#### 2）前端接收示例
-前端只需使用浏览器原生的 `EventSource` 对象即可：
-
-```html
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <title>SSE Quick Start</title>
-</head>
-<body>
-    <div id="output" style="font-size: 18px; padding: 20px;"></div>
-
-    <script>
-        const output = document.getElementById('output');
-        const eventSource = new EventSource('http://localhost:8080/sse/connect');
-
-        eventSource.onmessage = (event) => {
-            output.textContent += event.data;
-        };
-
-        eventSource.onerror = (err) => {
-            console.log('连接关闭或发生错误', err);
-            // 演示单次流结束，主动关闭防止自动重连循环触发
-            eventSource.close();
-        };
-    </script>
-</body>
-</html>
-```
-
-启动 Spring Boot 后访问页面，就能看到文字每隔 0.5 秒逐段追加的打字机效果。
-
----
-
-### 4.2 进阶实战：面向多用户的定向推送
-
 实际业务中，我们往往需要**根据 `userId` 向指定用户推送专属消息**。这时就需要一个线程安全的容器来统一管理所有在线的 `SseEmitter`，并处理好超时、断连等生命周期回调，避免内存泄漏。
 
-#### 1）封装 `SseEmitterManager` 管理类
+#### 1、封装 `SseEmitterManager` 管理类
 
 ```java
 import lombok.extern.slf4j.Slf4j;
@@ -272,7 +189,7 @@ public class SseEmitterManager {
 }
 ```
 
-#### 2）暴露订阅与推送接口
+#### 2、暴露订阅与推送接口
 
 ```java
 import lombok.RequiredArgsConstructor;
@@ -316,36 +233,6 @@ public class UserSseController {
 
 ---
 
-### 4.3 拓展一笔：Spring WebFlux 响应式写法
-
-如果你的项目基于响应式栈（`spring-boot-starter-webflux`），可以直接返回 `Flux<ServerSentEvent<T>>`，代码更加声明式：
-
-```java
-import org.springframework.http.MediaType;
-import org.springframework.http.codec.ServerSentEvent;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
-import reactor.core.publisher.Flux;
-
-import java.time.Duration;
-
-@RestController
-public class ReactiveSseController {
-
-    @GetMapping(value = "/sse/flux", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<ServerSentEvent<String>> streamEvents() {
-        return Flux.interval(Duration.ofSeconds(1))
-                .take(10)
-                .map(seq -> ServerSentEvent.<String>builder()
-                        .id(String.valueOf(seq))
-                        .event("tick")
-                        .data("当前计数：" + seq)
-                        .build());
-    }
-}
-```
-
----
 
 ## 四、生产环境避坑与最佳实践
 
